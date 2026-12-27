@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Playwright Mini Demo · 交互演示</title>
+<style>
+  :root {
+    --bg: #eef3fa;
+    --card: #ffffff;
+    --ink: #172033;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --blue: #2563eb;
+    --navy: #0f2b5b;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+  }
+  .app { max-width: 1180px; margin: 0 auto; padding: 14px 14px 28px; }
+  .hero {
+    background: linear-gradient(135deg, #0d2448 0%, #1f4e79 58%, #3a7bd5 100%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 24px 24px 22px;
+    box-shadow: 0 14px 34px rgba(15, 43, 91, .22);
+  }
+  .eyebrow { font-size: 11px; letter-spacing: .14em; font-weight: 700; color: #b9d5ff; }
+  .hero h1 { margin: 6px 0 4px; font-size: 28px; line-height: 1.25; letter-spacing: .01em; }
+  .hero .sub { font-size: 13px; color: #dbeafe; line-height: 1.7; }
+  .badges { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.15); color: #fff; font-size: 11px;
+    border: 1px solid rgba(255,255,255,.22);
+  }
+  .banner {
+    margin: 12px 0; padding: 10px 14px; border-radius: 12px;
+    background: #e0f2fe; color: #075985; border: 1px solid #bae6fd;
+    font-size: 12.5px;
+  }
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: rgba(255, 255, 255, .96); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px; box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+    margin-bottom: 12px;
+    position: sticky; top: 8px; z-index: 20;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  button { font: inherit; touch-action: manipulation; cursor: pointer; }
+  .btn {
+    min-height: 44px; padding: 9px 16px; border-radius: 11px;
+    border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
+    font-size: 14px; font-weight: 600;
+  }
+  .btn:hover:not(:disabled) { background: #f8fafc; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .progress { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1 1 220px; }
+  .progress span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2563eb, #38bdf8); border-radius: 999px; transition: width .35s ease; }
+  .steps { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; }
+  .step-chip {
+    display: flex; align-items: center; gap: 7px; white-space: nowrap;
+    padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: #fff; color: var(--muted); font-size: 12.5px;
+  }
+  .step-chip .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%; background: #f1f5f9;
+    color: #94a3b8; font-size: 11px; font-weight: 700;
+  }
+  .step-chip.active { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 700; }
+  .step-chip.active .num { background: #2563eb; color: #fff; }
+  .step-chip.done { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .step-chip.done .num { background: #16a34a; color: #fff; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 4px 0 14px; }
+  .kpi {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 8px; text-align: center; box-shadow: 0 3px 10px rgba(15, 23, 42, .03);
+  }
+  .kpi b { display: block; font-size: 23px; color: var(--blue); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi span { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1.12fr .88fr; gap: 14px; align-items: start; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 18px;
+    padding: 16px; box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+  }
+  .browser-card, .test-card { grid-column: 1 / -1; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .card h2 { margin: 0; font-size: 16px; color: #1f3864; }
+  .pill {
+    display: inline-block; padding: 4px 9px; border-radius: 999px;
+    background: #f1f5f9; color: #475569; font-size: 11px; white-space: nowrap;
+  }
+  .pill.ok { background: #dcfce7; color: #166534; }
+  .pill.warn { background: #fef3c7; color: #92400e; }
+  .pill.err { background: #fee2e2; color: #b91c1c; }
+  .pill.info { background: #dbeafe; color: #1d4ed8; }
+  .browser { border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden; background: #fff; }
+  .browser-bar {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    background: #e2e8f0; color: #475569; font-size: 11px;
+  }
+  .browser-bar .dots { display: inline-flex; gap: 4px; margin-right: 6px; }
+  .browser-bar .dots i { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: block; }
+  .browser-bar .dots i:nth-child(1) { background: #f87171; }
+  .browser-bar .dots i:nth-child(2) { background: #fbbf24; }
+  .browser-bar .dots i:nth-child(3) { background: #4ade80; }
+  .browser-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .browser-body { padding: 16px; max-height: 350px; overflow: auto; background: #fff; }
+  .browser-body h3 { margin: 0 0 4px; font-size: 18px; color: #0f2b5b; }
+  .browser-body .small { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .browser-body p { font-size: 13px; color: #475569; margin: 0 0 10px; }
+  .form-row { margin: 8px 0; }
+  .form-row label { display: block; font-size: 12px; color: #475569; margin-bottom: 4px; }
+  .form-row input {
+    width: 100%; max-width: 360px; padding: 9px 10px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font: inherit; font-size: 13px; color: #334155; background: #f8fafc;
+  }
+  .mini-btn {
+    min-height: 36px; padding: 7px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e293b; font-size: 12px; font-weight: 600;
+  }
+  .mini-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin-top: 8px; }
+  .item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 8px; border: 1px solid #e8eef6; border-radius: 8px; background: #f8fafc;
+    font-size: 12px; color: #334155;
+  }
+  .item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .price { color: #0f766e; font-weight: 700; white-space: nowrap; }
+  .error-box {
+    margin: 10px 0; padding: 12px 14px; border-radius: 10px;
+    background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px;
+  }
+  .next-link {
+    display: inline-flex; align-items: center; min-height: 32px; padding: 4px 8px;
+    border: 0; background: transparent; color: #2563eb; text-decoration: underline;
+    font-size: 12px;
+  }
+  .next-link:disabled { color: #94a3b8; text-decoration: none; }
+  .logs {
+    height: 360px; overflow: auto; border-radius: 12px; background: #0f172a;
+    padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .log-line { display: flex; gap: 8px; margin: 4px 0; color: #e2e8f0; font-size: 11.5px; line-height: 1.55; }
+  .log-line .time { color: #64748b; flex: 0 0 auto; }
+  .log-line.ok { color: #86efac; }
+  .log-line.err { color: #fca5a5; }
+  .log-line.warn { color: #fcd34d; }
+  .log-line.info { color: #93c5fd; }
+  .logs-empty { color: #94a3b8; font-size: 12px; padding: 8px 4px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; font-size: 12.5px; color: #475569; }
+  .row:last-child { border-bottom: 0; }
+  .row b { color: #1e293b; font-family: ui-monospace, Consolas, monospace; font-weight: 600; text-align: right; }
+  .mini-json {
+    margin: 10px 0 0; padding: 10px; border-radius: 10px; background: #0f172a; color: #cbd5e1;
+    font: 10.5px/1.55 ui-monospace, Consolas, monospace; max-height: 165px; overflow: auto;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .db-table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #e8eef6; white-space: nowrap; }
+  th { background: #f1f5f9; color: #475569; font-weight: 600; }
+  td { color: #334155; }
+  .empty { color: #94a3b8; font-size: 12px; padding: 12px 4px; }
+  .tests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; }
+  .test-item {
+    display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+    border-radius: 9px; background: #f8fafc; border: 1px solid #e8eef6;
+    color: #64748b; font-size: 12px;
+  }
+  .test-item.passed { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+  .test-item .mark { font-weight: 700; color: #cbd5e1; }
+  .test-item.passed .mark { color: #16a34a; }
+  .caption { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  .foot { margin-top: 20px; text-align: center; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+    .browser-card, .test-card { grid-column: auto; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero h1 { font-size: 25px; }
+    .logs { height: 300px; }
+  }
+  @media (max-width: 600px) {
+    .app { padding: 10px 10px 24px; }
+    .hero { padding: 18px 16px; border-radius: 18px; }
+    .hero h1 { font-size: 22px; }
+    .kpis { gap: 7px; }
+    .kpi b { font-size: 20px; }
+    .items-grid, .tests { grid-template-columns: 1fr; }
+    .card { padding: 13px; border-radius: 15px; }
+    .controls { padding: 10px; }
+    .progress { min-width: 100%; margin-left: 0; }
+    .browser-body { max-height: 290px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="hero">
+    <div class="eyebrow">PLAYWRIGHT MINI DEMO</div>
+    <h1>抓取流水线 · 交互演示</h1>
+    <div class="sub">登录态复用 → 接口监听 → 翻页/滚动 → 重试与限速 → PostgreSQL → FastAPI 任务接口 → pytest</div>
+    <div class="badges">
+      <span class="badge">自建 mock 站点</span>
+      <span class="badge">离线可看</span>
+      <span class="badge">前端交互回放</span>
+    </div>
+  </section>
+
+  <div class="banner">这是按真实 demo 运行顺序制作的前端交互演示，可在平板上直接点击；真实后端（Python / Playwright / FastAPI / PostgreSQL）的代码和运行命令见 README。</div>
+
+  <div class="controls">
+    <button id="autoBtn" class="btn primary" type="button">▶ 自动演示</button>
+    <button id="nextBtn" class="btn" type="button">下一步</button>
+    <button id="resetBtn" class="btn ghost" type="button">重置</button>
+    <div class="progress">
+      <span id="stepLabel">0 / 7</span>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+  </div>
+
+  <div class="steps" id="stepChips"></div>
+
+  <div class="kpis">
+    <div class="kpi"><b id="kpiPages">0</b><span>已完成页数</span></div>
+    <div class="kpi"><b id="kpiItems">0</b><span>入库条数</span></div>
+    <div class="kpi"><b id="kpiLogin">0</b><span>登录次数</span></div>
+    <div class="kpi"><b id="kpiTests">0</b><span>pytest passed</span></div>
+    <div class="kpi"><b id="kpiRetry">0</b><span>重试次数</span></div>
+  </div>
+
+  <main class="grid">
+    <section class="card browser-card">
+      <div class="card-head">
+        <h2>浏览器 / Mock 站点</h2>
+        <span class="pill" id="browserStatus">登录页</span>
+      </div>
+      <div class="browser">
+        <div class="browser-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="browser-url" id="browserUrl">http://127.0.0.1:8001/login</span>
+        </div>
+        <div class="browser-body" id="browserBody"></div>
+      </div>
+      <div class="caption">登录成功后，crawler 用 storage_state 复用会话；页面数据不靠 DOM 文本解析，而是来自 <span class="mono">/api/items</span> 返回的 JSON。</div>
+    </section>
+
+    <section class="card logs-card">
+      <div class="card-head">
+        <h2>网络监听 / 运行日志</h2>
+        <span class="pill" id="watchPill">等待开始</span>
+      </div>
+      <div class="logs" id="logs" aria-live="polite"></div>
+      <div class="caption">真实代码通过 <span class="mono">page.on("response")</span> 监听接口；第 2 页首次返回 503，重试后返回 200。</div>
+    </section>
+
+    <section class="card task-card">
+      <div class="card-head">
+        <h2>FastAPI 任务</h2>
+        <span class="pill" id="taskPill">未创建</span>
+      </div>
+      <div class="row"><span>POST /tasks</span><b id="taskCreate">—</b></div>
+      <div class="row"><span>status</span><b id="taskStatus">—</b></div>
+      <div class="row"><span>pages_done</span><b id="taskPages">0</b></div>
+      <div class="row"><span>items_saved</span><b id="taskItems">0</b></div>
+      <pre class="mini-json" id="taskJson">—</pre>
+    </section>
+
+    <section class="card db-card">
+      <div class="card-head">
+        <h2>PostgreSQL items</h2>
+        <span class="pill" id="dbPill">0 rows</span>
+      </div>
+      <div class="db-table" id="dbTable"></div>
+      <div class="caption">ON CONFLICT (source_key) DO UPDATE：重复抓取不会重复入库。</div>
+    </section>
+
+    <section class="card login-card">
+      <div class="card-head">
+        <h2>登录态</h2>
+        <span class="pill" id="loginPill">未登录</span>
+      </div>
+      <div class="row"><span>storage_state.json</span><b id="stateFile">—</b></div>
+      <div class="row"><span>抓取阶段登录</span><b id="loginReuse">0 次</b></div>
+      <div class="caption">只在初始化时登录一次；后续 context 复用 storage_state，抓取阶段不应再次 POST /login。</div>
+    </section>
+
+    <section class="card test-card">
+      <div class="card-head">
+        <h2>pytest</h2>
+        <span class="pill" id="testPill">未运行</span>
+      </div>
+      <div class="tests" id="tests"></div>
+      <div class="caption">真实项目运行 <span class="mono">pytest -q</span> 的结果为 8 passed；这里按测试文件展示覆盖点。</div>
+    </section>
+  </main>
+
+  <div class="foot">真实项目：Python · Playwright · FastAPI · PostgreSQL · pytest（可在笔记本运行）。本页为离线交互演示，不是实时后端连接。</div>
+</div>
+
+<script>
+(() => {
+  const TOTAL = 7;
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const STEP_DEFS = [
+    { n: 1, label: "登录一次" },
+    { n: 2, label: "复用/监听" },
+    { n: 3, label: "第2页 503" },
+    { n: 4, label: "重试 200" },
+    { n: 5, label: "第3页入库" },
+    { n: 6, label: "pytest" },
+    { n: 7, label: "完成" }
+  ];
+
+  const TEST_NAMES = [
+    "限速间隔",
+    "503 / 429 / 超时重试",
+    "未登录返回 401",
+    "登录态复用",
+    "第 2 页 503 → 200",
+    "3 页 60 条入库",
+    "upsert 幂等",
+    "任务 API 端到端"
+  ];
+
+  function initial() {
+    return {
+      step: 0,
+      running: false,
+      loginCount: 0,
+      loginSaved: false,
+      loginReused: false,
+      pages: 0,
+      items: 0,
+      retryCount: 0,
+      tests: 0,
+      testRun: false,
+      task: null,
+      browserMode: "login",
+      browserPage: 0,
+      logs: []
+    };
+  }
+
+  let state = initial();
+  let runToken = 0;
+  let startedAt = performance.now();
+
+  function makeItems(page) {
+    const start = (page - 1) * 20 + 1;
+    const cats = ["electronics", "home", "sports"];
+    const items = [];
+    for (let n = start; n < start + 20; n++) {
+      items.push({
+        id: "mock-" + String(n).padStart(3, "0"),
+        title: "Demo Product " + n,
+        price: 10 + n * 0.5,
+        category: cats[n % 3],
+        page: page
+      });
+    }
+    return items;
+  }
+
+  function allItemsUpTo(count) {
+    const result = [];
+    for (let page = 1; page <= Math.ceil(count / 20); page++) {
+      result.push(...makeItems(page));
+    }
+    return result.slice(0, count);
+  }
+
+  function pushLog(text, type = "info") {
+    const t = ((performance.now() - startedAt) / 1000).toFixed(2);
+    state.logs.push({ t, text, type });
+    renderLogs();
+  }
+
+  function showLogin() {
+    state.browserMode = "login";
+    state.browserPage = 0;
+    renderAll();
+  }
+
+  function applyStep(n) {
+    state.step = n;
+    if (n === 1) {
+      state.loginCount = 1;
+      state.loginSaved = true;
+      state.browserMode = "list";
+      state.browserPage = 1;
+      pushLog("POST /login → 303", "ok");
+      pushLog("GET /list?page=1 → 200", "ok");
+      pushLog("GET /api/items?page=1 → 200", "ok");
+      pushLog("storage_state.json 已保存", "info");
+    } else if (n === 2) {
+      state.loginReused = true;
+      state.pages = 1;
+      state.items = 20;
+      state.browserMode = "list";
+      state.browserPage = 1;
+      state.task = { id: "b0f2a33a", status: "running", max_pages: 3, pages_done: 1, items_saved: 20, error: null };
+      pushLog("POST /tasks → 202", "ok");
+      pushLog("复用 storage_state（未再次 POST /login）", "info");
+      pushLog('page.on("response") 监听 /api/items', "info");
+      pushLog("GET /list?page=1 → 200", "ok");
+      pushLog("GET /api/items?page=1 → 200", "ok");
+      pushLog("upsert 20 items", "ok");
+      pushLog("scrollToBottom + 读取 #next", "info");
+    } else if (n === 3) {
+      state.browserMode = "error";
+      state.browserPage = 2;
+      state.task = { id: "b0f2a33a", status: "running", max_pages: 3, pages_done: 1, items_saved: 20, error: null };
+      pushLog("GET /list?page=2 → 200", "ok");
+      pushLog("GET /api/items?page=2 → 503", "err");
+      pushLog("page 2 attempt 1 got HTTP 503; retrying", "warn");
+    } else if (n === 4) {
+      state.retryCount = 1;
+      state.pages = 2;
+      state.items = 40;
+      state.browserMode = "list";
+      state.browserPage = 2;
+      state.task = { id: "b0f2a33a", status: "running", max_pages: 3, pages_done: 2, items_saved: 40, error: null };
+      pushLog("wait 600ms（RateLimiter）", "info");
+      pushLog("retry 1/3", "warn");
+      pushLog("GET /api/items?page=2 → 200", "ok");
+      pushLog("upsert 20 items", "ok");
+      pushLog("scrollToBottom + 读取 #next", "info");
+    } else if (n === 5) {
+      state.pages = 3;
+      state.items = 60;
+      state.browserMode = "list";
+      state.browserPage = 3;
+      state.task = { id: "b0f2a33a", status: "success", max_pages: 3, pages_done: 3, items_saved: 60, error: null };
+      pushLog("GET /list?page=3 → 200", "ok");
+      pushLog("GET /api/items?page=3 → 200", "ok");
+      pushLog("upsert 20 items", "ok");
+      pushLog("task success：pages=3, items=60", "ok");
+    } else if (n === 6) {
+      state.tests = 8;
+      state.testRun = true;
+      pushLog("pytest -q", "info");
+      pushLog("8 passed", "ok");
+    } else if (n === 7) {
+      pushLog("演示完成：登录 1 次 / 重试 1 次 / 写入 60 条", "ok");
+    }
+    renderAll();
+  }
+
+  async function nextStep() {
+    if (state.running || state.step >= TOTAL) return;
+    const token = ++runToken;
+    state.running = true;
+    updateControls();
+    applyStep(state.step + 1);
+    await sleep(140);
+    if (token === runToken) {
+      state.running = false;
+      updateControls();
+    }
+  }
+
+  async function autoPlay() {
+    if (state.running) return;
+    if (state.step >= TOTAL) resetState();
+    const token = ++runToken;
+    state.running = true;
+    updateControls();
+    for (let n = state.step + 1; n <= TOTAL; n++) {
+      if (token !== runToken) return;
+      applyStep(n);
+      if (n === TOTAL) break;
+      await sleep(920);
+    }
+    if (token === runToken) {
+      state.running = false;
+      updateControls();
+    }
+  }
+
+  function resetState() {
+    runToken++;
+    state = initial();
+    startedAt = performance.now();
+    renderAll();
+    updateControls();
+  }
+
+  function renderLogs() {
+    const box = $("logs");
+    box.replaceChildren();
+    if (!state.logs.length) {
+      const empty = document.createElement("div");
+      empty.className = "logs-empty";
+      empty.textContent = "点击「自动演示」或「下一步」开始。";
+      box.appendChild(empty);
+      return;
+    }
+    for (const log of state.logs) {
+      const row = document.createElement("div");
+      row.className = "log-line " + log.type;
+      const time = document.createElement("span");
+      time.className = "time";
+      time.textContent = "T+" + log.t + "s";
+      const text = document.createElement("span");
+      text.textContent = log.text;
+      row.append(time, text);
+      box.appendChild(row);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderBrowser() {
+    const body = $("browserBody");
+    body.replaceChildren();
+    const url = $("browserUrl");
+    const pill = $("browserStatus");
+    pill.className = "pill";
+
+    if (state.browserMode === "login") {
+      url.textContent = "http://127.0.0.1:8001/login";
+      pill.textContent = "登录页";
+      const h = document.createElement("h3");
+      h.textContent = "Mock Shop · 登录";
+      const p = document.createElement("p");
+      p.textContent = "登录后访问 /list?page=1。演示账号：demo / demo。";
+      const form = document.createElement("div");
+      for (const [labelText, value, type] of [["用户名", "demo", "text"], ["密码", "demo", "password"]]) {
+        const row = document.createElement("div");
+        row.className = "form-row";
+        const label = document.createElement("label");
+        label.textContent = labelText;
+        const input = document.createElement("input");
+        input.value = value;
+        input.type = type;
+        input.readOnly = true;
+        row.append(label, input);
+        form.appendChild(row);
+      }
+      const btn = document.createElement("button");
+      btn.className = "mini-btn primary";
+      btn.textContent = "登录";
+      btn.addEventListener("click", () => {
+        if (state.step === 0 && !state.running) nextStep();
+      });
+      form.appendChild(btn);
+      body.append(h, p, form);
+      return;
+    }
+
+    if (state.browserMode === "error") {
+      const page = state.browserPage;
+      url.textContent = "http://127.0.0.1:8001/list?page=" + page;
+      pill.textContent = "加载失败";
+      pill.classList.add("err");
+      const h = document.createElement("h3");
+      h.textContent = "Mock Shop · 第 " + page + " 页";
+      const errorBox = document.createElement("div");
+      errorBox.className = "error-box";
+      errorBox.textContent = "加载失败：HTTP 503。";
+      const btn = document.createElement("button");
+      btn.className = "mini-btn primary";
+      btn.textContent = "重试";
+      btn.addEventListener("click", () => {
+        if (state.step === 3 && !state.running) nextStep();
+      });
+      body.append(h, errorBox, btn);
+      return;
+    }
+
+    const page = state.browserPage || 1;
+    url.textContent = "http://127.0.0.1:8001/list?page=" + page;
+    pill.textContent = "第 " + page + " 页";
+    pill.classList.add("ok");
+    const h = document.createElement("h3");
+    h.textContent = "Mock Shop · 第 " + page + " 页";
+    const meta = document.createElement("div");
+    meta.className = "small";
+    meta.textContent = "每页 20 条 · 第 " + page + " / 3 页";
+    const grid = document.createElement("div");
+    grid.className = "items-grid";
+    for (const item of makeItems(page)) {
+      const row = document.createElement("div");
+      row.className = "item";
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = item.title;
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = "¥" + item.price;
+      row.append(name, price);
+      grid.appendChild(row);
+    }
+    body.append(h, meta, grid);
+    if (page < 3) {
+      const canClick = (state.step === 2 && page === 1) || (state.step === 4 && page === 2);
+      const link = document.createElement("button");
+      link.className = "next-link";
+      link.type = "button";
+      link.textContent = "下一页 →";
+      link.disabled = !canClick;
+      link.addEventListener("click", () => {
+        if (canClick && !state.running) nextStep();
+      });
+      body.appendChild(link);
+    }
+  }
+
+  function renderTask() {
+    const pill = $("taskPill");
+    if (!state.task) {
+      pill.textContent = "未创建";
+      pill.className = "pill";
+      $("taskCreate").textContent = "—";
+      $("taskStatus").textContent = "—";
+      $("taskPages").textContent = "0";
+      $("taskItems").textContent = "0";
+      $("taskJson").textContent = "—";
+      return;
+    }
+    const t = state.task;
+    pill.textContent = t.status;
+    pill.className = "pill " + (t.status === "success" ? "ok" : "warn");
+    $("taskCreate").textContent = "202";
+    $("taskStatus").textContent = t.status;
+    $("taskPages").textContent = String(t.pages_done);
+    $("taskItems").textContent = String(t.items_saved);
+    $("taskJson").textContent = JSON.stringify(t, null, 2);
+  }
+
+  function renderDb() {
+    const box = $("dbTable");
+    box.replaceChildren();
+    $("dbPill").textContent = state.items + " rows";
+    if (!state.items) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "暂无数据";
+      box.appendChild(empty);
+      return;
+    }
+    const sample = allItemsUpTo(state.items).slice(-5);
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const text of ["source_key", "title", "price", "page"]) {
+      const th = document.createElement("th");
+      th.textContent = text;
+      hr.appendChild(th);
+    }
+    head.appendChild(hr);
+    const tbody = document.createElement("tbody");
+    for (const item of sample) {
+      const tr = document.createElement("tr");
+      for (const text of ["mock:" + item.id, item.title, "¥" + item.price, item.page]) {
+        const td = document.createElement("td");
+        td.textContent = String(text);
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.append(head, tbody);
+    box.appendChild(table);
+  }
+
+  function renderLogin() {
+    const pill = $("loginPill");
+    if (state.loginReused) {
+      pill.textContent = "复用中";
+      pill.className = "pill ok";
+    } else if (state.loginSaved) {
+      pill.textContent = "已保存";
+      pill.className = "pill info";
+    } else {
+      pill.textContent = "未登录";
+      pill.className = "pill";
+    }
+    $("stateFile").textContent = state.loginSaved ? "已保存" : "—";
+    $("loginReuse").textContent = state.loginReused ? "0 次（抓取阶段）" : "0 次";
+  }
+
+  function renderTests() {
+    const box = $("tests");
+    box.replaceChildren();
+    $("testPill").textContent = state.testRun ? "8 passed" : "未运行";
+    $("testPill").className = "pill " + (state.testRun ? "ok" : "");
+    for (let i = 0; i < TEST_NAMES.length; i++) {
+      const row = document.createElement("div");
+      row.className = "test-item" + (state.testRun ? " passed" : "");
+      const mark = document.createElement("span");
+      mark.className = "mark";
+      mark.textContent = state.testRun ? "✓" : "○";
+      const name = document.createElement("span");
+      name.textContent = TEST_NAMES[i];
+      row.append(mark, name);
+      box.appendChild(row);
+    }
+  }
+
+  function renderSteps() {
+    const box = $("stepChips");
+    box.replaceChildren();
+    for (const def of STEP_DEFS) {
+      const chip = document.createElement("div");
+      chip.className = "step-chip";
+      if (state.step >= def.n) chip.classList.add("done");
+      if (state.step === def.n) chip.classList.add("active");
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(def.n);
+      const label = document.createElement("span");
+      label.textContent = def.label;
+      chip.append(num, label);
+      box.appendChild(chip);
+    }
+  }
+
+  function updateKpis() {
+    $("kpiPages").textContent = String(state.pages);
+    $("kpiItems").textContent = String(state.items);
+    $("kpiLogin").textContent = String(state.loginCount);
+    $("kpiTests").textContent = String(state.tests);
+    $("kpiRetry").textContent = String(state.retryCount);
+  }
+
+  function updateControls() {
+    const auto = $("autoBtn");
+    const next = $("nextBtn");
+    auto.disabled = state.running;
+    next.disabled = state.running || state.step >= TOTAL;
+    auto.textContent = state.running ? "演示中…" : (state.step >= TOTAL ? "↻ 重新演示" : "▶ 自动演示");
+    $("stepLabel").textContent = state.step + " / " + TOTAL;
+    $("barFill").style.width = (state.step / TOTAL * 100) + "%";
+    $("watchPill").textContent = state.step >= 2 ? "监听中" : (state.step >= 1 ? "登录中" : "等待开始");
+    $("watchPill").className = "pill " + (state.step >= 2 ? "info" : "");
+  }
+
+  function renderAll() {
+    renderLogs();
+    renderBrowser();
+    renderTask();
+    renderDb();
+    renderLogin();
+    renderTests();
+    renderSteps();
+    updateKpis();
+    updateControls();
+  }
+
+  $("autoBtn").addEventListener("click", autoPlay);
+  $("nextBtn").addEventListener("click", nextStep);
+  $("resetBtn").addEventListener("click", resetState);
+  renderAll();
+})();
+</script>
+</body>
+</html>
