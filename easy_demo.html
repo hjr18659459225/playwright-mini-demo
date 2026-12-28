@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>自动采集商品数据 · 简版演示</title>
+<style>
+  :root {
+    --bg: #eef4fb;
+    --card: #fff;
+    --ink: #172033;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --blue: #2563eb;
+    --navy: #0f2b5b;
+    --green: #16a34a;
+    --green-dark: #166534;
+    --amber: #d97706;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+  }
+  button { font: inherit; touch-action: manipulation; cursor: pointer; }
+  .app { max-width: 1080px; margin: 0 auto; padding: 14px 14px 26px; }
+
+  .hero {
+    background: linear-gradient(135deg, #0d2448 0%, #1f4e79 56%, #3a7bd5 100%);
+    color: #fff; border-radius: 22px; padding: 22px 24px 20px;
+    box-shadow: 0 14px 34px rgba(15, 43, 91, .2);
+  }
+  .eyebrow { font-size: 11px; letter-spacing: .14em; font-weight: 700; color: #b9d5ff; }
+  .hero h1 { margin: 6px 0 4px; font-size: clamp(25px, 4vw, 34px); line-height: 1.25; }
+  .hero .sub { color: #dbeafe; font-size: 14px; line-height: 1.7; max-width: 840px; }
+  .badges { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.15); color: #fff; font-size: 11px;
+    border: 1px solid rgba(255,255,255,.22);
+  }
+
+  .flow {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px;
+    margin: 12px 0 10px;
+  }
+  .flow-step {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 9px 6px; text-align: center; color: #94a3b8; font-size: 11.5px;
+    min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .flow-step .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 21px; height: 21px; border-radius: 50%; background: #f1f5f9; color: #94a3b8;
+    font-size: 11px; font-weight: 700;
+  }
+  .flow-step.active { background: #dbeafe; border-color: #60a5fa; color: #1d4ed8; font-weight: 700; }
+  .flow-step.active .num { background: #2563eb; color: #fff; }
+  .flow-step.done { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .flow-step.done .num { background: #16a34a; color: #fff; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    padding: 10px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(15,23,42,.04);
+  }
+  .btn {
+    min-height: 44px; padding: 9px 16px; border-radius: 11px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e293b; font-size: 14px; font-weight: 600;
+  }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .progress { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 210px; flex: 1 1 210px; }
+  .progress span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2563eb, #38bdf8); border-radius: 999px; transition: width .3s ease; }
+
+  .grid { display: grid; grid-template-columns: 1.12fr .88fr; gap: 14px; align-items: start; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 18px;
+    padding: 15px; box-shadow: 0 6px 18px rgba(15,23,42,.05);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .card h2 { margin: 0; font-size: 16px; color: #1f3864; }
+  .pill { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 11px; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; }
+  .pill.warn { background: #fef3c7; color: #92400e; }
+  .pill.err { background: #fee2e2; color: #b91c1c; }
+  .pill.info { background: #dbeafe; color: #1d4ed8; }
+
+  .browser { border: 1px solid #cbd5e1; border-radius: 14px; overflow: hidden; background: #fff; }
+  .browser-bar { display: flex; align-items: center; gap: 7px; padding: 8px 12px; background: #e2e8f0; color: #475569; font-size: 11px; }
+  .dots { display: inline-flex; gap: 4px; margin-right: 3px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; display: block; background: #94a3b8; }
+  .dots i:nth-child(1) { background: #f87171; }
+  .dots i:nth-child(2) { background: #fbbf24; }
+  .dots i:nth-child(3) { background: #4ade80; }
+  .browser-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .browser-body { padding: 15px; min-height: 318px; background: #fff; }
+  .browser-body h3 { margin: 0 0 3px; font-size: 18px; color: #0f2b5b; }
+  .browser-body .small { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .browser-body p { font-size: 13px; color: #475569; margin: 0 0 10px; }
+  .home-box {
+    border: 1px dashed #cbd5e1; border-radius: 12px; background: #f8fafc;
+    padding: 40px 18px; text-align: center; color: #64748b; font-size: 13px;
+  }
+  .home-box b { display: block; color: #1f3864; font-size: 18px; margin-bottom: 6px; }
+  .form-row { margin: 9px 0; }
+  .form-row label { display: block; font-size: 12px; color: #475569; margin-bottom: 4px; }
+  .form-row input { width: 100%; max-width: 320px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font: inherit; font-size: 13px; }
+  .login-ok { margin-top: 8px; display: inline-block; padding: 5px 10px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; }
+  .product-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin-top: 8px; }
+  .product {
+    display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px;
+    border: 1px solid #e8eef6; border-radius: 8px; background: #f8fafc; font-size: 12px; color: #334155;
+  }
+  .product .price { color: #0f766e; font-weight: 700; white-space: nowrap; }
+  .retry-note { margin-top: 10px; padding: 7px 10px; border-radius: 8px; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; font-size: 12px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .metric { border: 1px solid #e8eef6; border-radius: 12px; background: #f8fafc; text-align: center; padding: 10px 6px; }
+  .metric b { display: block; color: var(--blue); font-size: 25px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .metric span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+  .subhead { margin: 14px 0 6px; font-size: 13px; color: #1f3864; }
+  .data-table { overflow: auto; max-height: 260px; border: 1px solid #e8eef6; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #e8eef6; white-space: nowrap; }
+  th { background: #f1f5f9; color: #475569; font-weight: 600; }
+  td { color: #334155; }
+  tr:last-child td { border-bottom: 0; }
+  .empty { color: #94a3b8; font-size: 12px; padding: 18px 6px; text-align: center; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; }
+
+  .wecom-card, .compare-card { grid-column: 1 / -1; }
+  .wecom-body { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+  .wecom-message {
+    max-width: 620px; margin: 0 auto; padding: 12px 14px; background: #fff;
+    border: 1px solid #bbf7d0; border-left: 4px solid var(--green); border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, .08);
+  }
+  .wecom-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--green-dark); font-size: 11px; font-weight: 700; }
+  .wecom-text { white-space: pre-wrap; color: #334155; font-size: 12.5px; line-height: 1.7; }
+  .caption { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+
+  .compare-rows { display: grid; gap: 8px; }
+  .compare-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 10px; background: #f8fafc; color: #334155; font-size: 12.5px; }
+  .compare-row .label { flex: 0 0 auto; min-width: 52px; text-align: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .label.manual { background: #fee2e2; color: #b91c1c; }
+  .label.auto { background: #dcfce7; color: #166534; }
+
+  .next-links { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .next-link { display: inline-flex; align-items: center; min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; text-decoration: none; font-size: 12.5px; font-weight: 600; }
+  .foot { margin-top: 16px; text-align: center; font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .wecom-card, .compare-card { grid-column: auto; }
+    .progress { min-width: 100%; margin-left: 0; }
+    .flow { gap: 5px; }
+    .flow-step { font-size: 10.5px; padding: 7px 3px; }
+  }
+  @media (max-width: 560px) {
+    .app { padding: 10px 10px 24px; }
+    .hero { padding: 17px 15px; border-radius: 18px; }
+    .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .product-list { grid-template-columns: 1fr; }
+    .card { padding: 12px; border-radius: 15px; }
+    .browser-body { min-height: 280px; padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="eyebrow">爬虫演示 · 简版</div>
+    <h1>自动采集商品数据</h1>
+    <div class="sub">把重复操作交给程序：打开网站 → 自动登录 → 逐页收集 → 保存数据 → 企业微信通知。你只需要点一次“开始演示”。</div>
+    <div class="badges">
+      <span class="badge">模拟演示</span>
+      <span class="badge">只登录 1 次</span>
+      <span class="badge">3 页 / 60 条</span>
+      <span class="badge">自动重试</span>
+      <span class="badge">企业微信通知</span>
+    </div>
+  </header>
+
+  <div class="flow" id="flow"></div>
+
+  <div class="controls">
+    <button id="startBtn" class="btn primary" type="button">▶ 开始演示</button>
+    <button id="nextBtn" class="btn" type="button">下一步</button>
+    <button id="resetBtn" class="btn ghost" type="button">重置</button>
+    <div class="progress">
+      <span id="stepLabel">0 / 6</span>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+  </div>
+
+  <main class="grid">
+    <section class="card browser-card">
+      <div class="card-head">
+        <h2>演示网站</h2>
+        <span id="browserPill" class="pill">等待开始</span>
+      </div>
+      <div class="browser">
+        <div class="browser-bar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="browser-url" id="browserUrl">shop.demo</span>
+        </div>
+        <div class="browser-body" id="browserBody"></div>
+      </div>
+      <div class="caption" id="browserCaption">点击“开始演示”，看程序替人完成哪些重复操作。</div>
+    </section>
+
+    <aside class="card result-card">
+      <div class="card-head">
+        <h2>程序做了什么</h2>
+        <span id="resultPill" class="pill">未开始</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><b id="mItems">0</b><span>条商品</span></div>
+        <div class="metric"><b id="mPages">0</b><span>页</span></div>
+        <div class="metric"><b id="mLogin">0</b><span>次登录</span></div>
+        <div class="metric"><b id="mNotify">0</b><span>条通知</span></div>
+      </div>
+      <div class="subhead" id="savedLabel">保存下来的商品</div>
+      <div id="tableWrap"></div>
+    </aside>
+
+    <section class="card wecom-card">
+      <div class="card-head">
+        <h2>企业微信通知</h2>
+        <span id="wecomPill" class="pill">等待发送</span>
+      </div>
+      <div class="wecom-body" id="wecomBody"></div>
+      <div class="caption">程序完成后会自动发一条结果消息，不需要人工再整理、复制、发送。</div>
+    </section>
+
+    <section class="card compare-card">
+      <h2>人工 vs 自动</h2>
+      <div class="compare-rows">
+        <div class="compare-row">
+          <span class="label manual">人工</span>
+          <span>打开网站 → 登录 → 翻 3 页 → 复制 60 条 → 贴到表格 → 再发消息</span>
+        </div>
+        <div class="compare-row">
+          <span class="label auto">程序</span>
+          <span>点一次“开始演示”，自动完成上面全部步骤；遇到临时失败会自己重试。</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="next-links">
+    <a class="next-link" href="https://hjr18659459225.github.io/playwright-mini-demo/interactive_demo.html" target="_blank" rel="noopener">想看技术细节？打开技术版 →</a>
+    <a class="next-link" href="https://hjr18659459225.github.io/playwright-mini-demo/" target="_blank" rel="noopener">← 返回首页</a>
+  </div>
+
+  <div class="foot">
+    页面是模拟演示：抓取对象是本地自建演示网站，不使用真实账号或真实数据。<br>
+    真实脚本：Python · Playwright · FastAPI · PostgreSQL · 企业微信（模拟）。
+  </div>
+</div>
+
+<script>
+(() => {
+  const TOTAL = 6;
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const STEP_DEFS = [
+    { n: 1, label: "打开网站" },
+    { n: 2, label: "自动登录" },
+    { n: 3, label: "第 1 页" },
+    { n: 4, label: "第 2 页" },
+    { n: 5, label: "第 3 页" },
+    { n: 6, label: "保存并通知" }
+  ];
+
+  const STEP_NOTES = {
+    0: "点击“开始演示”，看程序替人完成哪些重复操作。",
+    1: "程序像人一样打开浏览器，进入演示网站。",
+    2: "只登录一次；后面的步骤都复用这个登录状态，不需要反复登录。",
+    3: "自动读取第 1 页商品。",
+    4: "第 2 页遇到临时失败，程序自动重试了一次，不需要人工处理。",
+    5: "自动读取第 3 页，共收集到 60 条商品。",
+    6: "数据已保存，企业微信通知也已经发出。"
+  };
+
+  function initial() {
+    return {
+      step: 0,
+      running: false,
+      loginCount: 0,
+      pages: 0,
+      items: 0,
+      saved: false,
+      notified: false
+    };
+  }
+
+  let state = initial();
+  let runToken = 0;
+
+  function makeItems(page) {
+    const start = (page - 1) * 20 + 1;
+    const items = [];
+    for (let n = start; n < start + 20; n++) {
+      items.push({
+        id: "商品 " + String(n).padStart(3, "0"),
+        price: (10 + n * 0.5).toFixed(2),
+        page: page
+      });
+    }
+    return items;
+  }
+
+  function currentPage() {
+    return Math.min(3, Math.max(1, state.step - 2));
+  }
+
+  function applyStep(n) {
+    state.step = n;
+    if (n === 2) {
+      state.loginCount = 1;
+    } else if (n === 3) {
+      state.pages = 1;
+      state.items = 20;
+    } else if (n === 4) {
+      state.pages = 2;
+      state.items = 40;
+    } else if (n === 5) {
+      state.pages = 3;
+      state.items = 60;
+    } else if (n === 6) {
+      state.saved = true;
+      state.notified = true;
+    }
+    renderAll();
+  }
+
+  async function nextStep() {
+    if (state.running || state.step >= TOTAL) return;
+    const token = ++runToken;
+    state.running = true;
+    updateControls();
+    applyStep(state.step + 1);
+    await sleep(140);
+    if (token === runToken) {
+      state.running = false;
+      updateControls();
+    }
+  }
+
+  async function autoPlay() {
+    if (state.running) return;
+    if (state.step >= TOTAL) resetState();
+    const token = ++runToken;
+    state.running = true;
+    updateControls();
+    for (let n = state.step + 1; n <= TOTAL; n++) {
+      if (token !== runToken) return;
+      applyStep(n);
+      if (n === TOTAL) break;
+      await sleep(1100);
+    }
+    if (token === runToken) {
+      state.running = false;
+      updateControls();
+    }
+  }
+
+  function resetState() {
+    runToken++;
+    state = initial();
+    renderAll();
+    updateControls();
+  }
+
+  function renderFlow() {
+    const box = $("flow");
+    box.replaceChildren();
+    for (const def of STEP_DEFS) {
+      const step = document.createElement("div");
+      step.className = "flow-step";
+      if (state.step >= def.n) step.classList.add("done");
+      if (state.step === def.n) step.classList.add("active");
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(def.n);
+      const label = document.createElement("span");
+      label.textContent = def.label;
+      step.append(num, label);
+      box.appendChild(step);
+    }
+  }
+
+  function renderBrowser() {
+    const body = $("browserBody");
+    body.replaceChildren();
+    const url = $("browserUrl");
+    const pill = $("browserPill");
+    pill.className = "pill";
+
+    if (state.step <= 1) {
+      url.textContent = "shop.demo";
+      pill.textContent = state.step === 1 ? "已打开" : "等待开始";
+      if (state.step === 1) pill.classList.add("info");
+      const box = document.createElement("div");
+      box.className = "home-box";
+      const title = document.createElement("b");
+      title.textContent = "演示购物网站";
+      const text = document.createElement("span");
+      text.textContent = "登录后查看商品列表";
+      box.append(title, text);
+      body.appendChild(box);
+      return;
+    }
+
+    if (state.step === 2) {
+      url.textContent = "shop.demo/login";
+      pill.textContent = "已登录";
+      pill.classList.add("ok");
+      const h = document.createElement("h3");
+      h.textContent = "演示购物网站 · 登录";
+      const p = document.createElement("p");
+      p.textContent = "程序只需要登录这一次。";
+      body.append(h, p);
+      for (const [labelText, value, type] of [["用户名", "demo", "text"], ["密码", "demo", "password"]]) {
+        const row = document.createElement("div");
+        row.className = "form-row";
+        const label = document.createElement("label");
+        label.textContent = labelText;
+        const input = document.createElement("input");
+        input.value = value;
+        input.type = type;
+        input.readOnly = true;
+        row.append(label, input);
+        body.appendChild(row);
+      }
+      const ok = document.createElement("span");
+      ok.className = "login-ok";
+      ok.textContent = "✓ 登录成功";
+      body.appendChild(ok);
+      return;
+    }
+
+    const page = Math.min(3, state.step - 2);
+    url.textContent = "shop.demo/list?page=" + page;
+    pill.textContent = page + " / 3 页";
+    pill.classList.add("ok");
+    const h = document.createElement("h3");
+    h.textContent = "演示购物网站 · 商品列表";
+    const small = document.createElement("div");
+    small.className = "small";
+    small.textContent = "第 " + page + " / 3 页 · 每页 20 条";
+    body.append(h, small);
+    const list = document.createElement("div");
+    list.className = "product-list";
+    for (const item of makeItems(page)) {
+      const row = document.createElement("div");
+      row.className = "product";
+      const name = document.createElement("span");
+      name.textContent = item.id;
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = "¥" + item.price;
+      row.append(name, price);
+      list.appendChild(row);
+    }
+    body.appendChild(list);
+    if (state.step === 4) {
+      const retry = document.createElement("div");
+      retry.className = "retry-note";
+      retry.textContent = "第 2 页临时失败，程序自动重试成功。";
+      body.appendChild(retry);
+    }
+  }
+
+  function renderResults() {
+    $("mItems").textContent = String(state.items);
+    $("mPages").textContent = String(state.pages);
+    $("mLogin").textContent = String(state.loginCount);
+    $("mNotify").textContent = state.notified ? "1" : "0";
+    const pill = $("resultPill");
+    if (state.step === 0) {
+      pill.textContent = "未开始";
+      pill.className = "pill";
+    } else if (state.step >= 6) {
+      pill.textContent = "已完成";
+      pill.className = "pill ok";
+    } else {
+      pill.textContent = "执行中";
+      pill.className = "pill info";
+    }
+
+    const wrap = $("tableWrap");
+    const label = $("savedLabel");
+    label.textContent = state.items
+      ? "保存下来的商品（共 " + state.items + " 条，当前页 " + makeItems(currentPage()).length + " 条）"
+      : "保存下来的商品";
+    wrap.replaceChildren();
+    if (!state.items) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "等待采集...";
+      wrap.appendChild(empty);
+      return;
+    }
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const hr = document.createElement("tr");
+    for (const text of ["编号", "价格"]) {
+      const th = document.createElement("th");
+      th.textContent = text;
+      hr.appendChild(th);
+    }
+    head.appendChild(hr);
+    const tbody = document.createElement("tbody");
+    const sample = makeItems(currentPage());
+    for (const item of sample) {
+      const tr = document.createElement("tr");
+      const idCell = document.createElement("td");
+      idCell.textContent = item.id;
+      const priceCell = document.createElement("td");
+      priceCell.textContent = "¥" + item.price;
+      tr.append(idCell, priceCell);
+      tbody.appendChild(tr);
+    }
+    table.append(head, tbody);
+    wrap.appendChild(table);
+  }
+
+  function renderWeCom() {
+    const box = $("wecomBody");
+    box.replaceChildren();
+    const pill = $("wecomPill");
+    if (!state.notified) {
+      pill.textContent = "等待发送";
+      pill.className = "pill";
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "采集完成后，这里会出现企业微信通知。";
+      box.appendChild(empty);
+      return;
+    }
+    pill.textContent = "已发送";
+    pill.className = "pill ok";
+    const message = document.createElement("div");
+    message.className = "wecom-message";
+    const head = document.createElement("div");
+    head.className = "wecom-head";
+    const title = document.createElement("span");
+    title.textContent = "企业微信 · 应用消息";
+    const time = document.createElement("span");
+    time.textContent = "刚刚";
+    head.append(title, time);
+    const text = document.createElement("div");
+    text.className = "wecom-text";
+    text.textContent = [
+      "自动采集完成",
+      "页数: " + state.pages + " | 商品: " + state.items + " 条",
+      "数据已保存，抓取任务状态: 成功"
+    ].join("\n");
+    message.append(head, text);
+    box.appendChild(message);
+  }
+
+  function renderCaption() {
+    $("browserCaption").textContent = STEP_NOTES[state.step] || STEP_NOTES[0];
+  }
+
+  function renderAll() {
+    renderFlow();
+    renderBrowser();
+    renderResults();
+    renderWeCom();
+    renderCaption();
+    updateControls();
+  }
+
+  function updateControls() {
+    const start = $("startBtn");
+    const next = $("nextBtn");
+    start.disabled = state.running;
+    next.disabled = state.running || state.step >= TOTAL;
+    start.textContent = state.running ? "演示中…" : (state.step >= TOTAL ? "↻ 重新演示" : "▶ 开始演示");
+    $("stepLabel").textContent = state.step + " / " + TOTAL;
+    $("barFill").style.width = (state.step / TOTAL * 100) + "%";
+  }
+
+  $("startBtn").addEventListener("click", autoPlay);
+  $("nextBtn").addEventListener("click", nextStep);
+  $("resetBtn").addEventListener("click", resetState);
+  renderAll();
+})();
+</script>
+</body>
+</html>

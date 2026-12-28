@@ -58,7 +58,7 @@
 <section class="page cover">
   <div class="eyebrow">PORTFOLIO / PLAYWRIGHT DEMO</div>
   <h1>Playwright<br>抓取 Mini Demo</h1>
-  <div class="sub">登录态复用 · 接口响应监听 · 分页/滚动 · 重试与限速<br>PostgreSQL · FastAPI 任务接口 · pytest</div>
+  <div class="sub">登录态复用 · 接口响应监听 · 分页/滚动 · 重试与限速<br>PostgreSQL · FastAPI 任务接口 · mock 企微通知 · pytest</div>
   <div class="quote">一个可复现的 Playwright 抓取流水线：从登录态复用、接口响应监听，到写入 PostgreSQL，再到 FastAPI 任务化和自动化测试。抓取目标是本地自建 mock 站点，不使用真实账号或外部站点。</div>
   <div class="stats">
     <div class="stat"><b>3</b><span>页 / 60 条入库</span></div>
@@ -69,6 +69,7 @@
   <div class="tags">
     <span class="tag">自建 Mock 站点</span>
     <span class="tag">无真实账号 / 无真实数据</span>
+    <span class="tag">Mock 企业微信通知</span>
     <span class="tag">可本地运行</span>
   </div>
   <div class="foot"><span>2026.12</span><span>Python · Playwright · FastAPI · PostgreSQL · pytest</span></div>
@@ -87,8 +88,9 @@
                                        │ upsert
                                        ▼
 Task API ── enqueue ──► Queue ──► Worker ──► PostgreSQL
-        │
-        └── POST /tasks / GET /tasks/{id} / GET /items</pre>
+        │                              │
+        │                              └── gettoken + message/send ──► Mock WeCom
+        └── POST /tasks / GET /tasks/{id} / GET /items          /messages 查看通知</pre>
   <h2>关键实现</h2>
   <table>
     <tr><th style="width:26%">能力</th><th>实现</th></tr>
@@ -98,7 +100,8 @@ Task API ── enqueue ──► Queue ──► Worker ──► PostgreSQL
     <tr><td>限速 / 重试</td><td><code>RateLimiter</code> 最小间隔；429/5xx/超时指数退避；503 故障注入可复现</td></tr>
     <tr><td>PostgreSQL</td><td><code>crawl_tasks</code> + <code>items</code>；<code>ON CONFLICT</code> upsert 保证幂等</td></tr>
     <tr><td>FastAPI 任务化</td><td><code>POST /tasks</code> 入队；后台 worker 执行；<code>GET /tasks/{id}</code> / <code>GET /items</code></td></tr>
-    <tr><td>测试</td><td>pytest：限速、重试、401、登录态复用、503 重试、入库、幂等、API 端到端</td></tr>
+    <tr><td>企微通知（mock）</td><td>任务结束调用 <code>gettoken</code> + <code>message/send</code>；发送成功/失败摘要，通知失败不影响任务状态</td></tr>
+    <tr><td>测试</td><td>pytest：限速、重试、401、登录态复用、503 重试、入库、幂等、API 端到端 + 企微通知</td></tr>
   </table>
   <div class="note"><b>为什么用自建 mock：</b>登录、分页、接口、503 都能确定性复现；不依赖外部站点，不接触任何真实账号或业务数据。真实项目里再处理接口签名、登录失效、验证码、风控和合规。</div>
   <div class="footer"><span>Playwright mini demo · 自建 mock 站点</span><span>02 / 07</span></div>
@@ -110,7 +113,7 @@ Task API ── enqueue ──► Queue ──► Worker ──► PostgreSQL
   <h1>2 分钟演示流程</h1>
   <div class="timeline">
     <div class="step"><b>1. 展示架构</b><br>打开 README，说明 Mock Site、Crawler、PostgreSQL、Task API 四层。</div>
-    <div class="step"><b>2. 跑完整流程</b><br><code>.\.venv\Scripts\python.exe scripts\run_demo.py</code><br>重点看：<code>status=success</code>、<code>pages_done=3</code>、<code>items_saved=60</code>。</div>
+    <div class="step"><b>2. 跑完整流程</b><br><code>.\.venv\Scripts\python.exe scripts\run_demo.py</code><br>重点看：<code>status=success</code>、<code>pages_done=3</code>、<code>items_saved=60</code>、<code>wecom messages: 1</code>。</div>
     <div class="step"><b>3. 看日志</b><br><code>page 2 attempt 1 got HTTP 503; retrying</code>；随后 page 2 返回 200；抓取过程中没有再次登录。</div>
     <div class="step"><b>4. 跑测试</b><br><code>.\.venv\Scripts\python.exe -m pytest -q</code><br>预期：8 passed。</div>
     <div class="step"><b>5. 讲实现点</b><br>storage_state 复用、page.on("response")、限速/退避、PostgreSQL upsert、任务队列。</div>
@@ -189,7 +192,7 @@ async def create_task(payload: TaskCreate, request: Request):
     <tr><td>test_retry.py</td><td>可重试状态码与退避时间</td></tr>
     <tr><td>test_mock_site.py</td><td>未登录 API 返回 401；mock 健康检查</td></tr>
     <tr><td>test_crawler_e2e.py</td><td>登录态复用、第 2 页 503→200、3 页 60 条入库、限速、upsert 幂等</td></tr>
-    <tr><td>test_api.py</td><td>创建任务 → 后台执行 → 轮询成功 → 查询 items</td></tr>
+    <tr><td>test_api.py</td><td>创建任务 → 后台执行 → 轮询成功 → 查询 items → 校验 mock 企微通知</td></tr>
   </table>
   <div class="note">demo 用 PostgreSQL 任务表 + 进程内 asyncio.Queue + 单 worker；生产环境可换成 Celery / ARQ / RQ，并补幂等键、死信、监控和分布式锁。</div>
   <div class="footer"><span>Playwright mini demo · 自建 mock 站点</span><span>05 / 07</span></div>
@@ -201,6 +204,7 @@ async def create_task(payload: TaskCreate, request: Request):
   <h1>验证结果</h1>
   <pre>final task: {&#x27;status&#x27;: &#x27;success&#x27;, &#x27;pages_done&#x27;: 3, &#x27;items_saved&#x27;: 60}
 items in DB: 60
+wecom messages: 1
 
 # mock 日志（节选）
 GET /api/items?page=2  503
@@ -222,7 +226,7 @@ GET /api/items?page=3  200
       <div class="caption">只在初始化时登录一次；抓取阶段复用 <code>storage_state</code>。</div>
     </div>
   </div>
-  <div class="note"><b>可复验：</b>pytest 8 passed；scripts/run_demo.py 的最终任务为 success，3 页 / 60 条；mock 日志显示 page 2 从 503 重试到 200，抓取过程没有再次 POST /login。</div>
+  <div class="note"><b>可复验：</b>pytest 8 passed；scripts/run_demo.py 的最终任务为 success，3 页 / 60 条；mock 日志显示 page 2 从 503 重试到 200，抓取过程没有再次 POST /login；mock 企微收到 1 条完成通知。</div>
   <div class="footer"><span>Playwright mini demo · 自建 mock 站点</span><span>06 / 07</span></div>
 </section>
 
@@ -238,6 +242,7 @@ GET /api/items?page=3  200
   <h2>给面试官看</h2>
   <table>
     <tr><th style="width:28%">方式</th><th>说明</th></tr>
+    <tr><td>平板交互演示</td><td>先看 <code>easy_demo.html</code>（简版演示）；技术面再看 <code>interactive_demo.html</code>（登录态、接口、重试、数据库、pytest）</td></tr>
     <tr><td>GitHub / Gitee 仓库</td><td>推荐。面试官可看 README、代码、测试；不要提交 .venv、登录态、日志</td></tr>
     <tr><td>2 分钟录屏</td><td>最适合 HR / 不跑代码的面试官；录屏顺序见本作品集第 3 页</td></tr>
     <tr><td>现场 / 远程屏幕共享</td><td>带电脑直接运行；建议提前启动 PostgreSQL</td></tr>
@@ -247,6 +252,7 @@ GET /api/items?page=3  200
   <ul>
     <li>这是 <b>demo</b>，不是生产系统；不抓真实平台、不使用真实账号、不绕过验证码/风控。</li>
     <li>生产化需要：鉴权、SSRF / URL 白名单、任务队列（Celery/ARQ/RQ）、监控、日志、重试/死信、分布式锁。</li>
+    <li>企微部分目前是 mock 应用消息；真实接入需要企业 corpid / corpsecret / agentid、token 刷新、限流和审计。</li>
     <li>状态文件里是登录 Cookie，需要加密存储、加密传输和过期策略；不要提交到 Git。</li>
     <li>如果接口可稳定逆向，直接 httpx/curl_cffi 更高吞吐；Playwright 用于登录、动态渲染和风控复杂页面。</li>
   </ul>

@@ -97,7 +97,7 @@
     background: #fff; border: 1px solid var(--line); border-radius: 18px;
     padding: 16px; box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
   }
-  .browser-card, .test-card { grid-column: 1 / -1; }
+  .browser-card, .test-card, .wecom-card { grid-column: 1 / -1; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
   .card h2 { margin: 0; font-size: 16px; color: #1f3864; }
   .pill {
@@ -178,6 +178,14 @@
   th { background: #f1f5f9; color: #475569; font-weight: 600; }
   td { color: #334155; }
   .empty { color: #94a3b8; font-size: 12px; padding: 12px 4px; }
+  .wecom-body { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+  .wecom-message {
+    max-width: 620px; margin: 0 auto; padding: 12px 14px; background: #fff;
+    border: 1px solid #bbf7d0; border-left: 4px solid #16a34a; border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, .08);
+  }
+  .wecom-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: #166534; font-size: 11px; font-weight: 700; }
+  .wecom-text { white-space: pre-wrap; word-break: break-word; color: #334155; font-size: 12.5px; line-height: 1.65; }
   .tests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; }
   .test-item {
     display: flex; align-items: center; gap: 7px; padding: 8px 10px;
@@ -192,7 +200,7 @@
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
-    .browser-card, .test-card { grid-column: auto; }
+    .browser-card, .test-card, .wecom-card { grid-column: auto; }
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .hero h1 { font-size: 25px; }
     .logs { height: 300px; }
@@ -216,15 +224,16 @@
   <section class="hero">
     <div class="eyebrow">PLAYWRIGHT MINI DEMO</div>
     <h1>抓取流水线 · 交互演示</h1>
-    <div class="sub">登录态复用 → 接口监听 → 翻页/滚动 → 重试与限速 → PostgreSQL → FastAPI 任务接口 → pytest</div>
+    <div class="sub">登录态复用 → 接口监听 → 翻页/滚动 → 重试与限速 → PostgreSQL → FastAPI 任务接口 → 企微通知 → pytest</div>
     <div class="badges">
       <span class="badge">自建 mock 站点</span>
       <span class="badge">离线可看</span>
       <span class="badge">前端交互回放</span>
+      <span class="badge">Mock 企微通知</span>
     </div>
   </section>
 
-  <div class="banner">这是按真实 demo 运行顺序制作的前端交互演示，可在平板上直接点击；真实后端（Python / Playwright / FastAPI / PostgreSQL）的代码和运行命令见 README。</div>
+  <div class="banner"><a href="easy_demo.html" style="color:#075985;font-weight:700;text-decoration:none">← 先看简版演示</a> · 这是按真实 demo 运行顺序制作的前端交互演示，可在平板上直接点击；真实后端（Python / Playwright / FastAPI / PostgreSQL / mock 企业微信）的代码和运行命令见 README。</div>
 
   <div class="controls">
     <button id="autoBtn" class="btn primary" type="button">▶ 自动演示</button>
@@ -302,6 +311,15 @@
       <div class="caption">只在初始化时登录一次；后续 context 复用 storage_state，抓取阶段不应再次 POST /login。</div>
     </section>
 
+    <section class="card wecom-card">
+      <div class="card-head">
+        <h2>企业微信通知（mock）</h2>
+        <span class="pill" id="wecomPill">等待任务</span>
+      </div>
+      <div class="wecom-body" id="wecomBody"></div>
+      <div class="caption">任务成功后调用 <span class="mono">gettoken</span> → <span class="mono">message/send</span>；mock 服务会记录消息，可在 <span class="mono">/messages</span> 查看。真实企业微信需要 corpid / corpsecret / agentid。</div>
+    </section>
+
     <section class="card test-card">
       <div class="card-head">
         <h2>pytest</h2>
@@ -312,7 +330,7 @@
     </section>
   </main>
 
-  <div class="foot">真实项目：Python · Playwright · FastAPI · PostgreSQL · pytest（可在笔记本运行）。本页为离线交互演示，不是实时后端连接。</div>
+  <div class="foot">真实项目：Python · Playwright · FastAPI · PostgreSQL · 企业微信（mock） · pytest（可在笔记本运行）。本页为离线交互演示，不是实时后端连接。</div>
 </div>
 
 <script>
@@ -354,6 +372,7 @@
       retryCount: 0,
       tests: 0,
       testRun: false,
+      notified: false,
       task: null,
       browserMode: "login",
       browserPage: 0,
@@ -455,6 +474,8 @@
       pushLog("GET /api/items?page=3 → 200", "ok");
       pushLog("upsert 20 items", "ok");
       pushLog("task success：pages=3, items=60", "ok");
+      state.notified = true;
+      pushLog("wecom mock: gettoken → message/send → 200", "ok");
     } else if (n === 6) {
       state.tests = 8;
       state.testRun = true;
@@ -698,6 +719,43 @@
     $("loginReuse").textContent = state.loginReused ? "0 次（抓取阶段）" : "0 次";
   }
 
+  function renderWeCom() {
+    const box = $("wecomBody");
+    box.replaceChildren();
+    const pill = $("wecomPill");
+    if (!state.notified) {
+      pill.textContent = "等待任务";
+      pill.className = "pill";
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "任务完成后发送抓取摘要；这是本地 mock，不连接真实企业微信。";
+      box.appendChild(empty);
+      return;
+    }
+    pill.textContent = "已发送";
+    pill.className = "pill ok";
+    const message = document.createElement("div");
+    message.className = "wecom-message";
+    const head = document.createElement("div");
+    head.className = "wecom-head";
+    const title = document.createElement("span");
+    title.textContent = "Mock WeCom · 应用消息";
+    const time = document.createElement("span");
+    time.textContent = "刚刚";
+    head.append(title, time);
+    const text = document.createElement("div");
+    text.className = "wecom-text";
+    text.textContent = [
+      "**Playwright 抓取任务完成**",
+      "> 任务: " + (state.task ? state.task.id : "b0f2a33a"),
+      "> 状态: success",
+      "> 页数: " + state.pages + " | 入库: " + state.items,
+      "> 尝试次数: 4 | 重试: " + state.retryCount
+    ].join("\n");
+    message.append(head, text);
+    box.appendChild(message);
+  }
+
   function renderTests() {
     const box = $("tests");
     box.replaceChildren();
@@ -760,6 +818,7 @@
     renderTask();
     renderDb();
     renderLogin();
+    renderWeCom();
     renderTests();
     renderSteps();
     updateKpis();

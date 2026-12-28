@@ -37,23 +37,26 @@
 <div class="wrap">
   <div class="eyebrow">PLAYWRIGHT MINI DEMO</div>
   <h1>登录态复用 · 接口监听 · 重试 · PostgreSQL · FastAPI</h1>
-  <div class="sub">一个自建 mock 站点上的 Playwright 抓取流水线演示。支持平板点击交互，也提供 PDF 作品集和源码。</div>
+  <div class="sub">一个自建 mock 站点上的 Playwright 抓取流水线演示。支持平板点击交互、抓取后模拟企业微信通知；先看简版演示，再按需看技术细节。</div>
   <div class="actions">
-    <a class="btn primary" href="interactive_demo.html">▶ 打开交互演示</a>
-    <a class="btn secondary" href="playwright_mini_demo_作品集.pdf">打开作品集 PDF</a>
-    <a class="btn secondary" href="portfolio.html">打开静态作品集</a>
+    <a class="btn primary" href="https://hjr18659459225.github.io/playwright-mini-demo/easy_demo.html" target="_blank" rel="noopener">▶ 简版演示</a>
+    <a class="btn secondary" href="https://hjr18659459225.github.io/playwright-mini-demo/interactive_demo.html" target="_blank" rel="noopener">技术细节版交互演示</a>
+    <a class="btn secondary" href="https://hjr18659459225.github.io/playwright-mini-demo/playwright_mini_demo_作品集.pdf" target="_blank" rel="noopener">打开作品集 PDF</a>
+    <a class="btn secondary" href="https://hjr18659459225.github.io/playwright-mini-demo/portfolio.html" target="_blank" rel="noopener">打开静态作品集</a>
   </div>
   <div class="note">
-    <b>平板可点击：</b>自动演示 / 下一步 / 重置；浏览器里可以直接点“登录 / 重试 / 下一页”。<br>
-    这是按真实 demo 运行顺序制作的前端交互回放，不是实时后端；真实后端代码和运行方式见 README。
+    <b>平板可点击：</b>“简版演示”点一次开始，自动完成打开网站、登录、翻页、保存和企业微信通知；“技术细节版”可以看登录态复用、接口监听、重试、数据库和 pytest。<br>
+    两者都是按真实 demo 运行顺序制作的前端交互回放，不是实时后端；真实后端代码和运行方式见 README。
   </div>
   <div class="tags">
+    <span class="tag">简版演示</span>
     <span class="tag">自建 mock 站点</span>
     <span class="tag">无真实账号 / 数据</span>
     <span class="tag">8 pytest passed</span>
     <span class="tag">3 页 / 60 条入库</span>
+    <span class="tag">Mock 企业微信通知</span>
   </div>
-  <div class="foot">Python · Playwright · FastAPI · PostgreSQL · pytest</div>
+  <div class="foot">Python · Playwright · FastAPI · PostgreSQL · 企业微信（mock） · pytest</div>
 </div>
 </body>
 </html>
